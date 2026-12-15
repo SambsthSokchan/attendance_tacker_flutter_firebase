@@ -6,7 +6,7 @@ class LabeledTextField extends StatefulWidget {
     super.key,
     required this.label,
     required this.hintText,
-    required this.prefixIcon,
+    this.prefixIcon,
     this.controller,
     this.obscureText = false,
     this.keyboardType,
@@ -17,7 +17,7 @@ class LabeledTextField extends StatefulWidget {
 
   final String label;
   final String hintText;
-  final IconData prefixIcon;
+  final IconData? prefixIcon;
   final TextEditingController? controller;
   final bool obscureText;
   final TextInputType? keyboardType;
@@ -62,11 +62,13 @@ class _LabeledTextFieldState extends State<LabeledTextField> {
           autofillHints: widget.autofillHints,
           decoration: InputDecoration(
             hintText: widget.hintText,
-            prefixIcon: Icon(
-              widget.prefixIcon,
-              size: 20,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            prefixIcon: widget.prefixIcon != null
+                ? Icon(
+                    widget.prefixIcon,
+                    size: 20,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  )
+                : null,
             suffixIcon: widget.obscureText
                 ? IconButton(
                     onPressed: () => setState(() => _obscured = !_obscured),

@@ -1,0 +1,25 @@
+{
+    "flutter": {
+        "platforms": {
+            "android": {
+                "default": {
+                    "projectId": "attendance-tracker-7c539",
+                    "appId": "1:8257051539:android:1a7e34013366f3c63ca666",
+                    "fileOutput": "android/app/google-services.json"
+                }
+            },
+            "dart": {
+                "lib/firebase_options.dart": {
+                    "projectId": "attendance-tracker-7c539",
+                    "configurations": {
+                        "android": "1:8257051539:android:1a7e34013366f3c63ca666",
+                        "ios": "1:8257051539:ios:182184789ff92fd63ca666",
+                        "macos": "1:8257051539:ios:182184789ff92fd63ca666",
+                        "web": "1:8257051539:web:8b84eb8550efb3343ca666",
+                        "windows": "1:8257051539:web:80e7924f2dd562ce3ca666"
+                    }
+                }
+            }
+        }
+    }
+}

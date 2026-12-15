@@ -1,10 +1,11 @@
-import 'package:attendance_tracker/features/calendar/screens/calendar_screen.dart';
+import 'package:attendance_tracker/features/attendance/screens/classes_screen.dart';
 import 'package:attendance_tracker/features/home/screens/home_screen.dart';
+import 'package:attendance_tracker/features/planner/screens/skip_checker_screen.dart';
 import 'package:attendance_tracker/features/profile/screens/profile_screen.dart';
-import 'package:attendance_tracker/features/stats/screens/stats_screen.dart';
+import 'package:attendance_tracker/features/scores/screens/scores_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Persistent 4-tab navigation shell for the student dashboard.
+/// Persistent 5-tab navigation shell for the student dashboard.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -17,21 +18,24 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
 
-  static const List<Widget> _tabs = [
-    HomeScreen(),
-    CalendarScreen(),
-    StatsScreen(),
-    ProfileScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
+    final tabs = [
+      HomeScreen(
+        onSeeAllClasses: () => setState(() => _currentIndex = 1),
+      ),
+      const ClassesScreen(),
+      const ScoresScreen(),
+      const SkipCheckerScreen(),
+      const ProfileScreen(),
+    ];
+
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: _tabs,
+        children: tabs,
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
@@ -62,19 +66,24 @@ class _MainShellState extends State<MainShell> {
               label: 'Home',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.calendar_today_outlined),
-              activeIcon: Icon(Icons.calendar_today_rounded),
-              label: 'Calendar',
+              icon: Icon(Icons.menu_book_outlined),
+              activeIcon: Icon(Icons.menu_book_rounded),
+              label: 'Classes',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.bar_chart_outlined),
               activeIcon: Icon(Icons.bar_chart_rounded),
-              label: 'Stats',
+              label: 'Scores',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.calendar_today_outlined),
+              activeIcon: Icon(Icons.calendar_today_rounded),
+              label: 'Planner',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.person_outline_rounded),
               activeIcon: Icon(Icons.person_rounded),
-              label: 'Profile',
+              label: 'Account',
             ),
           ],
         ),

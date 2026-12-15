@@ -1,4 +1,7 @@
 import 'package:attendance_tracker/core/widgets/labeled_text_field.dart';
+import 'package:attendance_tracker/features/auth/utils/auth_helpers.dart';
+import 'package:attendance_tracker/features/home/screens/main_shell.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Registration screen for creating a new student account.
@@ -17,6 +20,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -27,11 +31,44 @@ class _SignUpScreenState extends State<SignUpScreen> {
     super.dispose();
   }
 
-  void _handleSignUp() {
+  Future<void> _handleSignUp() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Creating account...')),
-    );
+    if (!AuthHelpers.ensureFirebaseInitialized(context)) return;
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      final credential =
+          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+      final name = _nameController.text.trim();
+      if (name.isNotEmpty) {
+        await credential.user?.updateDisplayName(name);
+      }
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        MainShell.routeName,
+        (route) => false,
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AuthHelpers.mapAuthError(e.code, e.message))),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not create account. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
   void _goToLogin() {
@@ -182,8 +219,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
-                              onPressed: _handleSignUp,
-                              child: const Text('Create account'),
+                              onPressed: _isSubmitting ? null : _handleSignUp,
+                              child: _isSubmitting
+                                  ? const SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Text('Create account'),
                             ),
                           ),
                         ],

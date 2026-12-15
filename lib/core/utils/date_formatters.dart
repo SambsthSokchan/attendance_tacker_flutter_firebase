@@ -30,6 +30,21 @@ abstract final class DateFormatters {
     'Dec',
   ];
 
+  static const List<String> _shortWeekdays = [
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
+
+  static String weekdayShort(DateTime date) =>
+      _shortWeekdays[date.weekday - 1];
+
+  static String monthShort(DateTime date) => _shortMonths[date.month - 1];
+
   static String monthYear(DateTime date) =>
       '${_months[date.month - 1]} ${date.year}';
 

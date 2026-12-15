@@ -3,7 +3,7 @@ import 'package:attendance_tracker/features/attendance/models/class_course.dart'
 import 'package:attendance_tracker/features/attendance/providers/attendance_provider.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Screen for creating a new class course and adding it to shared state.
+/// Form screen for adding a new class matching the Add Class mockup.
 class AddClassScreen extends StatefulWidget {
   const AddClassScreen({super.key});
 
@@ -12,81 +12,102 @@ class AddClassScreen extends StatefulWidget {
 }
 
 class _AddClassScreenState extends State<AddClassScreen> {
-  static const List<String> _weekDays = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
+  static const List<({String short, String full})> _weekDays = [
+    (short: 'M', full: 'Mon'),
+    (short: 'T', full: 'Tue'),
+    (short: 'W', full: 'Wed'),
+    (short: 'T', full: 'Thu'),
+    (short: 'F', full: 'Fri'),
+    (short: 'S', full: 'Sat'),
+    (short: 'S', full: 'Sun'),
   ];
 
-  static const List<Color> _swatches = [
+  static const List<Color> _palette = [
     Color(0xFF1C5FE6),
     Color(0xFF7C3AED),
     Color(0xFF0D9488),
     Color(0xFFD97706),
     Color(0xFFDB2777),
-    Color(0xFF059669),
   ];
 
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _codeController = TextEditingController();
+  final _subjectController = TextEditingController();
+  final _totalClassesController = TextEditingController(text: '40');
+  final _attendedController = TextEditingController(text: '0');
+  final _missedController = TextEditingController(text: '0');
+  final _timeController = TextEditingController(text: '09:00');
+  final _roomController = TextEditingController(text: 'Room 101');
 
-  final Set<String> _selectedDays = {'Mon', 'Wed'};
-  TimeOfDay _selectedTime = const TimeOfDay(hour: 9, minute: 0);
-  Color _selectedColor = _swatches.first;
-  double _minGoal = 75;
+  int _minGoal = 75;
+  final Set<int> _selectedDayIndices = {0};
 
   @override
   void dispose() {
     _nameController.dispose();
-    _codeController.dispose();
+    _subjectController.dispose();
+    _totalClassesController.dispose();
+    _attendedController.dispose();
+    _missedController.dispose();
+    _timeController.dispose();
+    _roomController.dispose();
     super.dispose();
   }
 
-  Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _selectedTime,
-    );
-    if (picked != null) {
-      setState(() => _selectedTime = picked);
-    }
+  void _toggleDay(int index) {
+    setState(() {
+      if (_selectedDayIndices.contains(index) &&
+          _selectedDayIndices.length > 1) {
+        _selectedDayIndices.remove(index);
+      } else {
+        _selectedDayIndices.add(index);
+      }
+    });
   }
 
-  String _formatTime(TimeOfDay time) {
-    final hour = time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod;
-    final minute = time.minute.toString().padLeft(2, '0');
-    final period = time.period == DayPeriod.am ? 'AM' : 'PM';
-    return '$hour:$minute $period';
-  }
-
-  void _submit() {
+  void _saveCourse() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    if (_selectedDays.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select at least one class day.')),
-      );
-      return;
-    }
 
-    final orderedDays =
-        _weekDays.where((day) => _selectedDays.contains(day)).toList();
+    final provider = AttendanceProvider.of(context);
+    final attended = int.tryParse(_attendedController.text.trim()) ?? 0;
+    final missed = int.tryParse(_missedController.text.trim()) ?? 0;
+    final total = int.tryParse(_totalClassesController.text.trim()) ?? 40;
+    final now = DateTime.now();
+
+    final initialRecords = <AttendanceRecord>[
+      for (var i = 0; i < attended; i++)
+        AttendanceRecord(
+          date: now.subtract(Duration(days: i + 1)),
+          status: AttendanceStatus.present,
+        ),
+      for (var i = 0; i < missed; i++)
+        AttendanceRecord(
+          date: now.subtract(Duration(days: attended + i + 1)),
+          status: AttendanceStatus.absent,
+        ),
+    ];
+
+    final days = (_selectedDayIndices.toList()..sort())
+        .map((i) => _weekDays[i].full)
+        .toList();
+
+    final subject = _subjectController.text.trim();
+    final room = _roomController.text.trim();
 
     final course = ClassCourse(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
       name: _nameController.text.trim(),
-      code: _codeController.text.trim().toUpperCase(),
-      days: orderedDays,
-      time: _formatTime(_selectedTime),
-      color: _selectedColor,
-      minGoal: _minGoal.round(),
+      code: subject.isEmpty ? 'COURSE' : subject,
+      days: days,
+      time: _timeController.text.trim(),
+      room: room.isEmpty ? 'Room 101' : room,
+      totalClasses: total > 0 ? total : 40,
+      color: _palette[provider.courses.length % _palette.length],
+      minGoal: _minGoal,
+      records: initialRecords,
     );
 
-    AttendanceProvider.of(context).addCourse(course);
+    provider.addCourse(course);
     Navigator.of(context).pop();
   }
 
@@ -97,223 +118,189 @@ class _AddClassScreenState extends State<AddClassScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: OutlinedButton.styleFrom(
-                        shape: const CircleBorder(),
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(44, 44),
-                        maximumSize: const Size(44, 44),
-                        side: BorderSide(color: colorScheme.outline),
-                        foregroundColor: colorScheme.onSurface,
-                      ),
-                      child: const Icon(Icons.arrow_back_rounded, size: 20),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            children: [
+              Row(
+                children: [
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      shape: const CircleBorder(),
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(42, 42),
+                      maximumSize: const Size(42, 42),
+                      foregroundColor: colorScheme.onSurface,
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        'Add Class',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: colorScheme.onSurface,
+                    child: const Icon(Icons.chevron_left_rounded, size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Add class',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              LabeledTextField(
+                label: 'Class name',
+                hintText: 'e.g. Biology',
+                controller: _nameController,
+                textInputAction: TextInputAction.next,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Please enter class name'
+                    : null,
+              ),
+              const SizedBox(height: 14),
+              LabeledTextField(
+                label: 'Subject',
+                hintText: 'e.g. Life sciences',
+                controller: _subjectController,
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: LabeledTextField(
+                      label: 'Total classes',
+                      hintText: '40',
+                      controller: _totalClassesController,
+                      keyboardType: TextInputType.number,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Minimum attendance',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13.5,
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                LabeledTextField(
-                  label: 'Class name',
-                  hintText: 'e.g. Operating Systems',
-                  prefixIcon: Icons.book_outlined,
-                  controller: _nameController,
-                  textInputAction: TextInputAction.next,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter a class name';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                LabeledTextField(
-                  label: 'Course code',
-                  hintText: 'e.g. CS 320',
-                  prefixIcon: Icons.tag_rounded,
-                  controller: _codeController,
-                  textInputAction: TextInputAction.done,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter a course code';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Class Days',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: _weekDays.map((day) {
-                    final selected = _selectedDays.contains(day);
-                    return ChoiceChip(
-                      label: Text(day),
-                      selected: selected,
-                      onSelected: (isSelected) {
-                        setState(() {
-                          if (isSelected) {
-                            _selectedDays.add(day);
-                          } else {
-                            _selectedDays.remove(day);
-                          }
-                        });
-                      },
-                      selectedColor: colorScheme.primaryContainer,
-                      backgroundColor: colorScheme.surface,
-                      side: BorderSide(
-                        color:
-                            selected ? colorScheme.primary : colorScheme.outline,
-                      ),
-                      labelStyle: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: selected
-                            ? colorScheme.primary
-                            : colorScheme.onSurface,
-                      ),
-                      showCheckmark: false,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Class Time',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                InkWell(
-                  onTap: _pickTime,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InputDecorator(
-                    decoration: InputDecoration(
-                      prefixIcon: Icon(
-                        Icons.schedule_rounded,
-                        size: 20,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                      suffixIcon: Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    child: Text(
-                      _formatTime(_selectedTime),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurface,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Color Accent',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  children: _swatches.map((color) {
-                    final isSelected = _selectedColor == color;
-                    return GestureDetector(
-                      onTap: () => setState(() => _selectedColor = color),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: isSelected
-                              ? Border.all(
-                                  color: colorScheme.onSurface,
-                                  width: 2.5,
-                                )
-                              : null,
-                        ),
-                        child: isSelected
-                            ? const Icon(
-                                Icons.check_rounded,
-                                size: 18,
-                                color: Colors.white,
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<int>(
+                          initialValue: _minGoal,
+                          items: const [65, 70, 75, 80, 85, 90]
+                              .map(
+                                (g) => DropdownMenuItem<int>(
+                                  value: g,
+                                  child: Text('$g%'),
+                                ),
                               )
-                            : null,
-                      ),
-                    );
-                  }).toList(),
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) setState(() => _minGoal = v);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: LabeledTextField(
+                      label: 'Already attended',
+                      hintText: '0',
+                      controller: _attendedController,
+                      keyboardType: TextInputType.number,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: LabeledTextField(
+                      label: 'Already missed',
+                      hintText: '0',
+                      controller: _missedController,
+                      keyboardType: TextInputType.number,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: LabeledTextField(
+                      label: 'Time',
+                      hintText: '09:00',
+                      controller: _timeController,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: LabeledTextField(
+                      label: 'Room',
+                      hintText: 'Room 101',
+                      controller: _roomController,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Days',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13.5,
                 ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Minimum Attendance Goal',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (var i = 0; i < _weekDays.length; i++)
+                    GestureDetector(
+                      onTap: () => _toggleDay(i),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _selectedDayIndices.contains(i)
+                              ? colorScheme.primary
+                              : colorScheme.surface,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _selectedDayIndices.contains(i)
+                                ? colorScheme.primary
+                                : colorScheme.outline,
+                          ),
+                        ),
+                        child: Text(
+                          _weekDays[i].short,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: _selectedDayIndices.contains(i)
+                                ? colorScheme.onPrimary
+                                : colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${_minGoal.round()}%',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: colorScheme.primary,
-                      ),
-                    ),
-                  ],
+                ],
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _saveCourse,
+                  child: const Text('Save class'),
                 ),
-                Slider(
-                  value: _minGoal,
-                  min: 50,
-                  max: 95,
-                  divisions: 9,
-                  activeColor: colorScheme.primary,
-                  inactiveColor: colorScheme.primaryContainer,
-                  onChanged: (value) => setState(() => _minGoal = value),
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _submit,
-                    child: const Text('Add Class'),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "8257051539",
+    "project_id": "attendance-tracker-7c539",
+    "storage_bucket": "attendance-tracker-7c539.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:8257051539:android:1a7e34013366f3c63ca666",
+        "android_client_info": {
+          "package_name": "com.example.attendance_tracker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyANV8zDuIN7Tmj1ouyuNQuR_s6WCkm2M3M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

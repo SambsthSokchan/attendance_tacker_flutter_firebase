@@ -7,24 +7,28 @@ extension AttendanceStatusStyle on AttendanceStatus {
         AttendanceStatus.present => 'Present',
         AttendanceStatus.late => 'Late',
         AttendanceStatus.absent => 'Absent',
+        AttendanceStatus.cancelled => 'Cancelled',
       };
 
   Color get backgroundColor => switch (this) {
         AttendanceStatus.present => const Color(0xFFDCFCE7),
         AttendanceStatus.late => const Color(0xFFFEF3C7),
         AttendanceStatus.absent => const Color(0xFFFEE2E2),
+        AttendanceStatus.cancelled => const Color(0xFFF1F5F9),
       };
 
   Color get foregroundColor => switch (this) {
         AttendanceStatus.present => const Color(0xFF15803D),
         AttendanceStatus.late => const Color(0xFFB45309),
         AttendanceStatus.absent => const Color(0xFFB91C1C),
+        AttendanceStatus.cancelled => const Color(0xFF475569),
       };
 
   Color get dotColor => switch (this) {
         AttendanceStatus.present => const Color(0xFF16A34A),
         AttendanceStatus.late => const Color(0xFFD97706),
         AttendanceStatus.absent => const Color(0xFFDC2626),
+        AttendanceStatus.cancelled => const Color(0xFF64748B),
       };
 }
 
